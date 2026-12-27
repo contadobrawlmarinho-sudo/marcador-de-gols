@@ -1,77 +1,137 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111827">
-  <meta name="description" content="Marcador simples de gols para partidas">
-  <title>Marcador de Gols</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <style>
-    :root { color-scheme: dark; --bg:#111827; --panel:#1f2937; --line:#374151; --text:#f9fafb; --muted:#9ca3af; --blue:#3b82f6; --orange:#f97316; }
-    * { box-sizing:border-box; }
-    body { margin:0; min-height:100dvh; font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:linear-gradient(145deg,#0f172a,#111827); color:var(--text); }
-    main { min-height:100dvh; display:flex; flex-direction:column; max-width:820px; margin:auto; padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom)); }
-    header { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
-    h1 { margin:0; font-size:clamp(20px,5vw,28px); }
-    .icon-btn { width:44px; height:44px; border:1px solid var(--line); border-radius:50%; background:var(--panel); color:var(--text); font-size:20px; cursor:pointer; }
-    .scoreboard { display:grid; grid-template-columns:1fr 56px 1fr; align-items:center; gap:8px; flex:1; min-height:min(52dvh,390px); }
-    .team { height:100%; min-height:260px; border:1px solid var(--line); border-radius:24px; background:var(--panel); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px 8px; position:relative; }
-    .team:first-child { border-top:5px solid var(--blue); }
-    .team:last-child { border-top:5px solid var(--orange); }
-    .team-name { width:100%; border:0; background:transparent; color:var(--text); text-align:center; font-size:clamp(16px,4vw,22px); font-weight:800; padding:4px; }
-    .score { font-size:clamp(92px,28vw,150px); line-height:1; font-variant-numeric:tabular-nums; font-weight:900; margin:18px 0; }
-    .goal-btn { width:min(112px,80%); height:58px; border:0; border-radius:16px; background:#fff; color:#111827; font-size:20px; font-weight:900; cursor:pointer; box-shadow:0 8px 24px #0004; }
-    .goal-btn:active { transform:scale(.96); }
-    .separator { text-align:center; color:var(--muted); font-weight:900; }
-    .controls { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; margin-top:12px; }
-    .timer { text-align:center; font-size:clamp(22px,7vw,34px); font-variant-numeric:tabular-nums; font-weight:800; min-width:126px; }
-    .control-btn { height:50px; border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--text); font-weight:800; cursor:pointer; }
-    .control-btn.primary { background:#10b981; border-color:#10b981; }
-    .control-btn:last-child { grid-column:3; }
-    @media (max-width:520px) { .scoreboard { grid-template-columns:1fr 32px 1fr; } .team { min-height:230px; } }
-  </style>
-</head>
-<body>
-  <main>
-    <header><h1>Marcador de Gols</h1><button class="icon-btn" id="reset" title="Reiniciar partida" aria-label="Reiniciar partida">↻</button></header>
-    <section class="scoreboard" aria-label="Placar">
-      <article class="team">
-        <input class="team-name" id="homeName" aria-label="Nome do time da casa" value="Time A" maxlength="16">
-        <div class="score" id="homeScore">0</div>
-        <button class="goal-btn" data-team="home" aria-label="Adicionar gol ao Time A">+ Gol</button>
-      </article>
-      <div class="separator">×</div>
-      <article class="team">
-        <input class="team-name" id="awayName" aria-label="Nome do time visitante" value="Time B" maxlength="16">
-        <div class="score" id="awayScore">0</div>
-        <button class="goal-btn" data-team="away" aria-label="Adicionar gol ao Time B">+ Gol</button>
-      </article>
-    </section>
-    <section class="controls">
-      <button class="control-btn" id="undo">↶ Desfazer</button>
-      <div class="timer" id="timer">00:00</div>
-      <button class="control-btn primary" id="start">Iniciar</button>
-    </section>
-  </main>
-  <script>
-    const state = { home:0, away:0, elapsed:0, running:false };
-    let timerId = null;
-    const homeScore = document.querySelector('#homeScore');
-    const awayScore = document.querySelector('#awayScore');
-    const timerEl = document.querySelector('#timer');
-    const startBtn = document.querySelector('#start');
-
-    function render() { homeScore.textContent = state.home; awayScore.textContent = state.away; }
-    function formatTime(seconds) { const m = Math.floor(seconds/60).toString().padStart(2,'0'); const s = (seconds%60).toString().padStart(2,'0'); return `${m}:${s}`; }
-    function updateTimer() { timerEl.textContent = formatTime(state.elapsed); }
-
-    document.querySelectorAll('.goal-btn').forEach(button => button.addEventListener('click', () => { const team = button.dataset.team; state[team]++; render(); }));
-    document.querySelector('#undo').addEventListener('click', () => { if (state.home || state.away) { if (state.home >= state.away) state.home = Math.max(0,state.home-1); else state.away = Math.max(0,state.away-1); render(); } });
-    document.querySelector('#reset').addEventListener('click', () => { if (!confirm('Reiniciar o placar e o tempo?')) return; clearInterval(timerId); timerId=null; state.home=0; state.away=0; state.elapsed=0; state.running=false; startBtn.textContent='Iniciar'; startBtn.classList.add('primary'); render(); updateTimer(); });
-    startBtn.addEventListener('click', () => { state.running=!state.running; if (state.running) { startBtn.textContent='Pausar'; startBtn.classList.remove('primary'); timerId=setInterval(() => { state.elapsed++; updateTimer(); },1000); } else { startBtn.textContent='Continuar'; startBtn.classList.add('primary'); clearInterval(timerId); } });
-    if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
-  </script>
-</body>
-</html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123d78"><meta name="description" content="Artilharia anual entre amigos.">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Marcador de Gols</title>
+<style>
+:root{--navy:#123d78;--blue:#2368b5;--pale:#eaf2ff;--ink:#17365d;--muted:#63758d;--line:#d7e3f3;--bg:#f4f7fc;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:linear-gradient(135deg,#102f61,#2672c2);color:white;padding:20px 17px 24px;border-radius:0 0 24px 24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.4px}.ball{font-size:30px}header h1{font-size:22px;margin:8px 0 3px}header p{margin:0;color:#d9e9ff;font-size:13px}
+main{max-width:700px;margin:auto;padding:14px 13px 35px}.seasonrow{display:flex;align-items:center;justify-content:space-between;margin:2px 2px 12px;font-size:12px;font-weight:800;color:var(--muted)}
+select,input{font:inherit;color:var(--ink);background:#fff;border:1px solid #cbd9eb;border-radius:11px;padding:12px;width:100%;min-width:0}
+.seasonrow select{width:120px;padding:8px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat,.card{background:white;border:1px solid var(--line);border-radius:15px;padding:13px;box-shadow:0 3px 12px #17365d09}
+.stat small{font-size:10px;color:var(--muted);font-weight:800;display:block}.stat strong{font-size:25px;color:var(--navy)}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:15px 0}
+nav button{background:white;border:1px solid var(--line);border-radius:11px;color:var(--navy);padding:9px 2px;font-size:11px;font-weight:750}
+nav button.active{background:var(--navy);color:white;border-color:var(--navy)}
+nav span{display:block;font-size:18px;margin-bottom:3px}
+h2{font-size:18px;color:var(--navy);margin:2px 0 13px}h3{font-size:14px;margin:16px 0 8px}
+label{display:block;font-size:12px;font-weight:800;color:#45617f;margin:12px 0 6px}
+button.primary{border:0;border-radius:11px;background:var(--blue);color:white;font-weight:850;padding:13px;width:100%;margin-top:12px;font-size:14px}
+button.secondary{background:white;border:1px solid var(--line);color:var(--navy);border-radius:10px;padding:9px 11px;font-weight:750}
+button.danger{color:var(--red);border-color:#efc8c5}
+.row{display:flex;align-items:center;justify-content:space-between;gap:9px}.muted{color:var(--muted);font-size:12px}
+.hidden{display:none!important}.empty{text-align:center;padding:23px 8px;color:var(--muted);font-size:13px}
+.item{display:flex;align-items:center;gap:10px;background:white;border:1px solid var(--line);border-radius:13px;padding:12px;margin:8px 0}
+.rank{font-size:17px;font-weight:900;color:var(--blue);min-width:27px}.grow{flex:1;min-width:0}.name{font-weight:800;overflow-wrap:anywhere}.goals{font-size:20px;font-weight:900;color:var(--navy);white-space:nowrap}
+.pill{font-size:10px;font-weight:800;color:var(--navy);background:var(--pale);padding:5px 8px;border-radius:20px}
+.actions{display:flex;gap:5px}.actions button{font-size:11px;padding:7px}
+.progress{height:7px;background:#e6eef9;border-radius:8px;overflow:hidden;margin-top:7px}.progress i{display:block;height:100%;background:#347dcc;border-radius:8px}
+hr{border:0;border-top:1px solid var(--line);margin:13px 0}
+.note{background:#edf4ff;border:1px solid #d4e5ff;border-radius:12px;padding:11px;font-size:12px;color:#345574;margin-top:12px}
+footer{text-align:center;color:#8292a8;font-size:11px;padding:18px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#123d78;color:white;padding:11px 16px;border-radius:25px;display:none;z-index:10;font-size:13px;box-shadow:0 5px 20px #0003}
+</style></head><body>
+<header><div class="brand"><span class="ball">⚽</span><span>MARCADOR DE GOLS</span></div><h1>A artilharia dos amigos</h1><p>Um gol de cada vez. Um ano inteiro de conquistas.</p></header>
+<main>
+<div class="seasonrow"><span>TEMPORADA</span><select id="year"></select></div>
+<div class="stats">
+ <div class="stat"><small>JOGADORES</small><strong id="totalPlayers">0</strong></div>
+ <div class="stat"><small>GOLS NO ANO</small><strong id="totalGoals">0</strong></div>
+ <div class="stat"><small>ARTILHEIRO</small><strong id="topScorer" style="font-size:15px">—</strong></div>
+</div>
+<nav>
+<button class="active" data-tab="ranking"><span>🏆</span>Ranking</button>
+<button data-tab="add"><span>⚽</span>Marcar gol</button>
+<button data-tab="people"><span>👥</span>Amigos</button>
+<button data-tab="stats"><span>📊</span>Estatísticas</button>
+<button data-tab="history"><span>📋</span>Histórico</button>
+</nav>
+<section id="ranking" class="card">
+<h2>🏆 Ranking anual</h2><div id="rankingList"></div>
+<div class="note">O ranking soma todos os gols de cada amigo na temporada selecionada. Não é necessário cadastrar partidas ou placares.</div>
+</section>
+<section id="add" class="card hidden">
+<h2>⚽ Registrar um gol</h2>
+<label for="goalPlayer">Quem fez o gol?</label><select id="goalPlayer"></select>
+<label for="goalDate">Data em que o gol aconteceu</label><input type="date" id="goalDate">
+<label for="goalNote">Observação (opcional)</label><input id="goalNote" maxlength="80" placeholder="Ex.: gol no treino, no recreio...">
+<button class="primary" id="saveGoal">＋ REGISTRAR GOL</button>
+<div class="note">Cada toque registra um gol individual. Você pode registrar vários gols seguidos para a mesma pessoa.</div>
+</section>
+<section id="people" class="card hidden">
+<h2>👥 Seus amigos</h2>
+<label for="personName">Nome do jogador</label><input id="personName" maxlength="40" placeholder="Digite o nome">
+<button class="primary" id="addPerson">＋ CADASTRAR JOGADOR</button>
+<div id="peopleList"></div>
+</section>
+<section id="stats" class="card hidden">
+<h2>📊 Estatísticas</h2>
+<label for="statsMonth">Escolha o mês</label><select id="statsMonth"></select>
+<div class="stats" style="margin-top:10px">
+ <div class="stat"><small>GOLS NO MÊS</small><strong id="monthGoals">0</strong></div>
+ <div class="stat"><small>JOGADORES QUE MARCARAM</small><strong id="monthPlayers">0</strong></div>
+ <div class="stat"><small>MÉDIA POR JOGADOR</small><strong id="monthAverage">0</strong></div>
+</div>
+<h3>Artilharia do mês</h3><div id="monthRanking"></div>
+<h3>Gols por mês</h3><div id="monthBreakdown"></div>
+</section>
+<section id="history" class="card hidden">
+<h2>📋 Histórico individual de gols</h2>
+<label for="historyPlayer">Filtrar jogador</label><select id="historyPlayer"></select>
+<label for="historyMonth">Filtrar mês</label><select id="historyMonth"></select>
+<div id="historyList"></div>
+</section>
+<section class="card" style="margin-top:12px">
+<div class="row"><div><b>💾 Segurança dos dados</b><div class="muted">Salvos neste aparelho</div></div><span class="pill">Backup</span></div>
+<div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="secondary" id="backup">Exportar backup</button><button class="secondary" id="restore">Importar backup</button><input type="file" id="backupFile" accept="application/json" class="hidden"></div>
+<p class="muted">Exporte um backup regularmente. Os registros ficam neste navegador e não são sincronizados automaticamente com outros celulares.</p>
+</section>
+<footer>MARCADOR DE GOLS • ARtilharia anual entre amigos</footer>
+</main><div id="toast"></div>
+<script>
+const KEY='marcador-gols-v2',months=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+let db=read();
+function read(){try{return JSON.parse(localStorage.getItem(KEY))||{players:[],goals:[]}}catch(e){return{players:[],goals:[]}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function say(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2100)}
+function yr(){return +document.getElementById('year').value}
+function yearGoals(){return db.goals.filter(g=>g.year===yr())}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function rank(list){return db.players.map(p=>({name:p,total:list.filter(g=>g.player===p).length})).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name))}
+function fillSelect(el,items,allLabel){let old=el.value;el.innerHTML='';if(allLabel){let o=document.createElement('option');o.value='all';o.textContent=allLabel;el.append(o)}items.forEach(v=>{let o=document.createElement('option');o.value=v;o.textContent=v;el.append(o)});if([...el.options].some(o=>o.value===old))el.value=old}
+function init(){
+ let now=new Date(),ys=document.getElementById('year');for(let y=now.getFullYear()-3;y<=now.getFullYear()+2;y++){let o=document.createElement('option');o.value=y;o.textContent=y;if(y===now.getFullYear())o.selected=true;ys.append(o)}
+ let date=document.getElementById('goalDate');date.value=now.toISOString().slice(0,10);
+ fillSelect(document.getElementById('statsMonth'),months);fillSelect(document.getElementById('historyMonth'),months,'Todos os meses');
+ ys.onchange=render;
+ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById(b.dataset.tab).classList.remove('hidden');render()});
+ document.getElementById('addPerson').onclick=()=>{let e=document.getElementById('personName'),n=e.value.trim();if(!n)return say('Digite o nome.');if(db.players.some(p=>p.toLowerCase()===n.toLowerCase()))return say('Esse jogador já está cadastrado.');db.players.push(n);e.value='';save();say('Amigo cadastrado!')};
+ document.getElementById('saveGoal').onclick=()=>{let p=document.getElementById('goalPlayer').value,d=document.getElementById('goalDate').value;if(!p)return say('Cadastre um jogador primeiro.');if(!d)return say('Escolha a data do gol.');let dt=new Date(d+'T12:00:00');db.goals.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())),player:p,date:d,year:dt.getFullYear(),month:dt.getMonth(),note:document.getElementById('goalNote').value.trim()});document.getElementById('goalNote').value='';save();say('Gol registrado! ⚽')};
+ ['statsMonth','historyPlayer','historyMonth'].forEach(id=>document.getElementById(id).onchange=render);
+ document.getElementById('backup').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-marcador-de-gols.json';a.click();URL.revokeObjectURL(a.href)};
+ document.getElementById('restore').onclick=()=>document.getElementById('backupFile').click();
+ document.getElementById('backupFile').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;let x=JSON.parse(await f.text());if(!Array.isArray(x.players)||!Array.isArray(x.goals))throw 0;if(confirm('Substituir os registros atuais pelo backup?')){db=x;save();say('Backup restaurado!')}}catch(_){say('Arquivo inválido.')}e.target.value=''};
+ render();
+}
+function render(){
+ let gs=yearGoals(),r=rank(gs);document.getElementById('totalPlayers').textContent=db.players.length;document.getElementById('totalGoals').textContent=gs.length;document.getElementById('topScorer').textContent=r.length&&r[0].total?r[0].name:'—';
+ document.getElementById('rankingList').innerHTML=db.players.length?r.map((x,i)=>`<div class="item"><span class="rank">${i+1}º</span><div class="grow"><div class="name">${esc(x.name)}</div><div class="muted">${x.total} gol(s) em ${yr()}</div><div class="progress"><i style="width:${r[0].total?100*x.total/r[0].total:0}%"></i></div></div><span class="goals">${x.total} ⚽</span></div>`).join(''):'<div class="empty">Cadastre seus amigos para começar a artilharia.</div>';
+ let gp=document.getElementById('goalPlayer'),old=gp.value;fillSelect(gp,db.players);if(db.players.includes(old))gp.value=old;
+ let hp=document.getElementById('historyPlayer'),hOld=hp.value;fillSelect(hp,db.players,'Todos os jogadores');if([...hp.options].some(o=>o.value===hOld))hp.value=hOld;
+ document.getElementById('peopleList').innerHTML=db.players.length?db.players.map(p=>`<div class="item"><div class="grow"><div class="name">${esc(p)}</div><div class="muted">${gs.filter(g=>g.player===p).length} gol(s) nesta temporada</div></div><button class="secondary" data-profile="${encodeURIComponent(p)}">Ver gols</button><button class="secondary danger" data-remove="${encodeURIComponent(p)}">Excluir</button></div>`).join(''):'<div class="empty">Você ainda não cadastrou ninguém.</div>';
+ document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{let p=decodeURIComponent(b.dataset.remove);if(confirm(`Excluir ${p} e todos os gols dele?`)){db.players=db.players.filter(x=>x!==p);db.goals=db.goals.filter(g=>g.player!==p);save();say('Jogador excluído.')}});
+ document.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab==='history'));document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById('history').classList.remove('hidden');document.getElementById('historyPlayer').value=decodeURIComponent(b.dataset.profile);render()});
+ let mi=+document.getElementById('statsMonth').value,mg=gs.filter(g=>g.month===mi),mr=rank(mg);document.getElementById('monthGoals').textContent=mg.length;document.getElementById('monthPlayers').textContent=new Set(mg.map(g=>g.player)).size;let active=new Set(mg.map(g=>g.player)).size;document.getElementById('monthAverage').textContent=active?(mg.length/active).toFixed(1):'0';
+ document.getElementById('monthRanking').innerHTML=mr.some(x=>x.total)?mr.filter(x=>x.total).map((x,i)=>`<div class="item"><span class="rank">${i+1}º</span><span class="grow name">${esc(x.name)}</span><b>${x.total} ⚽</b></div>`).join(''):'<div class="empty">Nenhum gol neste mês.</div>';
+ document.getElementById('monthBreakdown').innerHTML=months.map((m,i)=>{let n=gs.filter(g=>g.month===i).length;return `<div style="margin:9px 0"><div class="row"><span class="muted">${m}</span><b>${n}</b></div><div class="progress"><i style="width:${gs.length?100*n/gs.length:0}%"></i></div></div>`}).join('');
+ let hm=document.getElementById('historyMonth').value,player=hp.value;let list=gs.filter(g=>(player==='all'||g.player===player)&&(hm==='all'||g.month===+hm)).sort((a,b)=>b.date.localeCompare(a.date));document.getElementById('historyList').innerHTML=list.length?list.map(g=>`<div class="item"><div class="grow"><div class="name">${esc(g.player)}</div><div class="muted">${new Date(g.date+'T12:00:00').toLocaleDateString('pt-BR')} ${g.note?'• '+esc(g.note):''}</div></div><button class="secondary danger" data-del="${g.id}">Desfazer</button></div>`).join(''):'<div class="empty">Nenhum gol encontrado com esses filtros.</div>';
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('Remover este gol do histórico?')){db.goals=db.goals.filter(g=>g.id!==b.dataset.del);save();say('Gol removido.')}});
+}
+init();
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script></body></html>
